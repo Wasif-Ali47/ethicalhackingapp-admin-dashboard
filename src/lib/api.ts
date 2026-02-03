@@ -1,0 +1,179 @@
+// const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5024";
+const API_BASE_URL = "https://ethicalhackingadminservice.vercel.app";
+// Helper function to get auth token from localStorage
+const getAuthToken = (): string | null => {
+  if (typeof window === "undefined") return null;
+  return localStorage.getItem("adminToken");
+};
+
+// Helper function to make API requests
+const apiRequest = async <T>(
+  endpoint: string,
+  options: RequestInit = {}
+): Promise<T> => {
+  const token = getAuthToken();
+  const headers: HeadersInit = {
+    "Content-Type": "application/json",
+    ...options.headers,
+  };
+
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+    ...options,
+    headers,
+  });
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({ error: "Unknown error" }));
+    throw new Error(error.error || `HTTP error! status: ${response.status}`);
+  }
+
+  return response.json();
+};
+
+// Admin Auth APIs
+export const adminApi = {
+  login: async (email: string, password: string) => {
+    return apiRequest<{
+      message: string;
+      token: string;
+      admin: { email: string; role: string };
+    }>("/admin/login", {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    });
+  },
+
+  getProfile: async () => {
+    return apiRequest<{ email: string; role: string }>("/admin/profile");
+  },
+};
+
+// Users APIs
+export const usersApi = {
+  getAll: async (params?: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    status?: "all" | "active" | "deactivated";
+  }) => {
+    const queryParams = new URLSearchParams();
+    if (params?.page) queryParams.append("page", params.page.toString());
+    if (params?.limit) queryParams.append("limit", params.limit.toString());
+    if (params?.search) queryParams.append("search", params.search);
+    if (params?.status) queryParams.append("status", params.status);
+
+    const query = queryParams.toString();
+    return apiRequest<{
+      users: Array<{
+        id: string;
+        name: string;
+        email: string;
+        status: "Active" | "Deactivated";
+        totalMessages: number;
+        lastActive: string;
+        avatar: string | null;
+        emailVerified: boolean;
+      }>;
+      pagination: {
+        page: number;
+        limit: number;
+        total: number;
+        totalPages: number;
+      };
+    }>(`/api/users${query ? `?${query}` : ""}`);
+  },
+
+  getById: async (id: string) => {
+    return apiRequest<{
+      id: string;
+      name: string;
+      email: string;
+      status: "Active" | "Deactivated";
+      totalMessages: number;
+      lastActive: string;
+      avatar: string | null;
+      emailVerified: boolean;
+      createdAt: string;
+      updatedAt: string;
+    }>(`/api/users/${id}`);
+  },
+
+  activate: async (id: string) => {
+    return apiRequest<{ message: string }>(`/api/users/${id}/activate`, {
+      method: "PATCH",
+    });
+  },
+
+  deactivate: async (id: string) => {
+    return apiRequest<{ message: string }>(`/api/users/${id}/deactivate`, {
+      method: "PATCH",
+    });
+  },
+
+  delete: async (id: string) => {
+    return apiRequest<{ message: string }>(`/api/users/${id}`, {
+      method: "DELETE",
+    });
+  },
+};
+
+// Stats APIs
+export const statsApi = {
+  getDashboardStats: async () => {
+    return apiRequest<{
+      totalUsers: number;
+      activeUsers: number;
+      deactivatedUsers: number;
+      totalChatMessages: number;
+      monthlyUsage: number;
+      totalUsersChange: number;
+      activeUsersChange: number;
+      deactivatedUsersChange: number;
+      totalMessagesChange: string;
+      monthlyUsageChange: string;
+    }>("/api/stats/dashboard");
+  },
+
+  getChatbotUsage: async () => {
+    return apiRequest<{
+      usage: Array<{
+        userId: string;
+        name: string;
+        today: number;
+        thisMonth: number;
+        total: number;
+      }>;
+    }>("/api/stats/chatbot-usage");
+  },
+};
+
+// Analytics APIs
+export const analyticsApi = {
+  getDailyUsage: async (days: number = 7) => {
+    return apiRequest<{
+      data: Array<{ date: string; usage: number }>;
+    }>(`/api/analytics/daily-usage?days=${days}`);
+  },
+
+  getMonthlyUsage: async (months: number = 6) => {
+    return apiRequest<{
+      data: Array<{ month: string; usage: number }>;
+    }>(`/api/analytics/monthly-usage?months=${months}`);
+  },
+
+  getTopHeavyUsers: async (limit: number = 10) => {
+    return apiRequest<{
+      users: Array<{ name: string; fullName: string; messages: number }>;
+    }>(`/api/analytics/top-heavy-users?limit=${limit}`);
+  },
+
+  getUserDistribution: async () => {
+    return apiRequest<{
+      data: Array<{ name: string; value: number; color: string }>;
+    }>("/api/analytics/user-distribution");
+  },
+};
