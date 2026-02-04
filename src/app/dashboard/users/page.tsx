@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -22,7 +23,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { usersApi } from "@/lib/api";
-import { Search, Eye, Pencil, UserX, UserCheck, Trash2, ChevronLeft, ChevronRight } from "lucide-react";
+import { useToast } from "@/components/ui/toast";
+import { Search, Eye, Pencil, UserX, UserCheck, Trash2, ChevronLeft, ChevronRight, Mail, Calendar, MessageSquare } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const ITEMS_PER_PAGE = 5;
@@ -32,6 +34,8 @@ function formatDate(iso: string) {
     month: "short",
     day: "numeric",
     year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
   });
 }
 
@@ -43,9 +47,13 @@ type User = {
   totalMessages: number;
   lastActive: string;
   avatar: string | null;
+  emailVerified?: boolean;
+  createdAt?: string;
+  updatedAt?: string;
 };
 
 export default function UsersPage() {
+  const { addToast } = useToast();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [page, setPage] = useState(1);
@@ -63,6 +71,15 @@ export default function UsersPage() {
     type: "deactivate" | "activate" | "delete" | null;
     user: User | null;
   }>({ open: false, type: null, user: null });
+  const [viewModal, setViewModal] = useState<{ open: boolean; user: User | null }>({
+    open: false,
+    user: null,
+  });
+  const [editModal, setEditModal] = useState<{ open: boolean; user: User | null }>({
+    open: false,
+    user: null,
+  });
+  const [actionLoading, setActionLoading] = useState(false);
 
   useEffect(() => {
     const fetchUsers = async () => {
@@ -76,32 +93,26 @@ export default function UsersPage() {
         });
         setUsers(response.users);
         setPagination(response.pagination);
+        setError("");
       } catch (err: any) {
         setError(err.message || "Failed to load users");
+        addToast({
+          type: "error",
+          title: "Failed to load users",
+          description: err.message || "Please try again later",
+        });
         console.error("Error fetching users:", err);
       } finally {
         setLoading(false);
       }
     };
 
-    // Debounce search
     const timeoutId = setTimeout(() => {
       fetchUsers();
     }, search ? 500 : 0);
 
     return () => clearTimeout(timeoutId);
-  }, [page, search, statusFilter]);
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-          <p className="text-gray-600 dark:text-gray-400">Loading users...</p>
-        </div>
-      </div>
-    );
-  }
+  }, [page, search, statusFilter, addToast]);
 
   const openConfirm = (
     type: "deactivate" | "activate" | "delete",
@@ -113,13 +124,29 @@ export default function UsersPage() {
   const handleConfirm = async () => {
     if (!confirmModal.user) return;
 
+    setActionLoading(true);
     try {
       if (confirmModal.type === "activate") {
         await usersApi.activate(confirmModal.user.id);
+        addToast({
+          type: "success",
+          title: "Account activated successfully",
+          description: `${confirmModal.user.name} can now use the chatbot again.`,
+        });
       } else if (confirmModal.type === "deactivate") {
         await usersApi.deactivate(confirmModal.user.id);
+        addToast({
+          type: "success",
+          title: "Account deactivated successfully",
+          description: `${confirmModal.user.name} will no longer be able to use the chatbot.`,
+        });
       } else if (confirmModal.type === "delete") {
         await usersApi.delete(confirmModal.user.id);
+        addToast({
+          type: "success",
+          title: "User deleted successfully",
+          description: `${confirmModal.user.name} has been permanently removed from the system.`,
+        });
       }
       closeConfirm();
       // Refresh users list
@@ -132,10 +159,95 @@ export default function UsersPage() {
       setUsers(response.users);
       setPagination(response.pagination);
     } catch (err: any) {
-      alert(err.message || "Failed to perform action");
+      addToast({
+        type: "error",
+        title: "Action failed",
+        description: err.message || "Please try again later",
+      });
       console.error("Error performing action:", err);
+    } finally {
+      setActionLoading(false);
     }
   };
+
+  const handleViewUser = async (userId: string) => {
+    try {
+      const user = await usersApi.getById(userId);
+      setViewModal({ open: true, user });
+    } catch (err: any) {
+      addToast({
+        type: "error",
+        title: "Failed to load user details",
+        description: err.message || "Please try again later",
+      });
+    }
+  };
+
+  const handleEditUser = async (userId: string) => {
+    try {
+      const user = await usersApi.getById(userId);
+      setEditModal({ open: true, user });
+    } catch (err: any) {
+      addToast({
+        type: "error",
+        title: "Failed to load user details",
+        description: err.message || "Please try again later",
+      });
+    }
+  };
+
+  const handleSaveEdit = async () => {
+    if (!editModal.user) return;
+    // For now, editing is limited to status change
+    // You can extend this to edit other fields if needed
+    setActionLoading(true);
+    try {
+      if (editModal.user.status === "Active") {
+        await usersApi.deactivate(editModal.user.id);
+        addToast({
+          type: "success",
+          title: "User updated successfully",
+          description: "User status has been changed.",
+        });
+      } else {
+        await usersApi.activate(editModal.user.id);
+        addToast({
+          type: "success",
+          title: "User updated successfully",
+          description: "User status has been changed.",
+        });
+      }
+      setEditModal({ open: false, user: null });
+      // Refresh users list
+      const response = await usersApi.getAll({
+        page,
+        limit: ITEMS_PER_PAGE,
+        search: search || undefined,
+        status: statusFilter === "all" ? undefined : (statusFilter as "active" | "deactivated"),
+      });
+      setUsers(response.users);
+      setPagination(response.pagination);
+    } catch (err: any) {
+      addToast({
+        type: "error",
+        title: "Failed to update user",
+        description: err.message || "Please try again later",
+      });
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+          <p className="text-gray-600 dark:text-gray-400">Loading users...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -215,85 +327,95 @@ export default function UsersPage() {
                   </tr>
                 ) : (
                   users.map((user) => (
-                  <tr
-                    key={user.id}
-                    className="border-b border-gray-100 transition-colors hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-800/50"
-                  >
-                    <td className="px-4 py-3 font-mono text-xs text-gray-600 dark:text-gray-400">
-                      {user.id}
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-3">
-                        <Avatar className="h-8 w-8">
-                          <AvatarFallback className="bg-primary/20 text-primary text-xs">
-                            {user.name
-                              .split(" ")
-                              .map((n) => n[0])
-                              .join("")}
-                          </AvatarFallback>
-                        </Avatar>
-                        <span className="font-medium text-gray-900 dark:text-gray-100">
-                          {user.name}
-                        </span>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 text-gray-600 dark:text-gray-400">
-                      {user.email}
-                    </td>
-                    <td className="px-4 py-3">
-                      <Badge
-                        variant={
-                          user.status === "Active" ? "success" : "destructive"
-                        }
-                      >
-                        {user.status}
-                      </Badge>
-                    </td>
-                    <td className="px-4 py-3 text-gray-700 dark:text-gray-300">
-                      {user.totalMessages.toLocaleString()}
-                    </td>
-                    <td className="px-4 py-3 text-gray-600 dark:text-gray-400">
-                      {formatDate(user.lastActive)}
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex justify-end gap-2">
-                        <Button variant="ghost" size="icon" title="View">
-                          <Eye className="h-4 w-4" />
-                        </Button>
-                        <Button variant="ghost" size="icon" title="Edit">
-                          <Pencil className="h-4 w-4" />
-                        </Button>
-                        {user.status === "Active" ? (
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            title="Deactivate"
-                            onClick={() => openConfirm("deactivate", user)}
-                          >
-                            <UserX className="h-4 w-4 text-amber-600" />
-                          </Button>
-                        ) : (
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            title="Activate"
-                            onClick={() => openConfirm("activate", user)}
-                          >
-                            <UserCheck className="h-4 w-4 text-emerald-600" />
-                          </Button>
-                        )}
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          title="Delete"
-                          onClick={() => openConfirm("delete", user)}
-                          className="text-red-600 hover:text-red-700"
+                    <tr
+                      key={user.id}
+                      className="border-b border-gray-100 transition-colors hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-800/50"
+                    >
+                      <td className="px-4 py-3 font-mono text-xs text-gray-600 dark:text-gray-400">
+                        {user.id.slice(0, 8)}...
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-3">
+                          <Avatar className="h-8 w-8">
+                            <AvatarFallback className="bg-primary/20 text-primary text-xs">
+                              {user.name
+                                .split(" ")
+                                .map((n) => n[0])
+                                .join("")}
+                            </AvatarFallback>
+                          </Avatar>
+                          <span className="font-medium text-gray-900 dark:text-gray-100">
+                            {user.name}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 text-gray-600 dark:text-gray-400">
+                        {user.email}
+                      </td>
+                      <td className="px-4 py-3">
+                        <Badge
+                          variant={
+                            user.status === "Active" ? "success" : "destructive"
+                          }
                         >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
+                          {user.status}
+                        </Badge>
+                      </td>
+                      <td className="px-4 py-3 text-gray-700 dark:text-gray-300">
+                        {user.totalMessages.toLocaleString()}
+                      </td>
+                      <td className="px-4 py-3 text-gray-600 dark:text-gray-400">
+                        {formatDate(user.lastActive)}
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex justify-end gap-2">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            title="View"
+                            onClick={() => handleViewUser(user.id)}
+                          >
+                            <Eye className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            title="Edit"
+                            onClick={() => handleEditUser(user.id)}
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </Button>
+                          {user.status === "Active" ? (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              title="Deactivate"
+                              onClick={() => openConfirm("deactivate", user)}
+                            >
+                              <UserX className="h-4 w-4 text-amber-600" />
+                            </Button>
+                          ) : (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              title="Activate"
+                              onClick={() => openConfirm("activate", user)}
+                            >
+                              <UserCheck className="h-4 w-4 text-emerald-600" />
+                            </Button>
+                          )}
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            title="Delete"
+                            onClick={() => openConfirm("delete", user)}
+                            className="text-red-600 hover:text-red-700"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
                   ))
                 )}
               </tbody>
@@ -330,6 +452,7 @@ export default function UsersPage() {
         </CardContent>
       </Card>
 
+      {/* Confirm Dialog */}
       <Dialog open={confirmModal.open} onOpenChange={(open) => !open && closeConfirm()}>
         <DialogContent>
           <DialogHeader>
@@ -352,16 +475,139 @@ export default function UsersPage() {
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={closeConfirm}>
+            <Button variant="outline" onClick={closeConfirm} disabled={actionLoading}>
               Cancel
             </Button>
             <Button
               variant={confirmModal.type === "delete" ? "destructive" : "default"}
               onClick={handleConfirm}
+              disabled={actionLoading}
             >
-              {confirmModal.type === "delete" && "Delete"}
-              {confirmModal.type === "deactivate" && "Deactivate"}
-              {confirmModal.type === "activate" && "Activate"}
+              {actionLoading ? "Processing..." : (
+                <>
+                  {confirmModal.type === "delete" && "Delete"}
+                  {confirmModal.type === "deactivate" && "Deactivate"}
+                  {confirmModal.type === "activate" && "Activate"}
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* View User Dialog */}
+      <Dialog open={viewModal.open} onOpenChange={(open) => !open && setViewModal({ open: false, user: null })}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>User Details</DialogTitle>
+            <DialogDescription>View detailed information about this user</DialogDescription>
+          </DialogHeader>
+          {viewModal.user && (
+            <div className="space-y-4">
+              <div className="flex items-center gap-4">
+                <Avatar className="h-16 w-16">
+                  <AvatarFallback className="bg-primary/20 text-primary text-lg">
+                    {viewModal.user.name
+                      .split(" ")
+                      .map((n) => n[0])
+                      .join("")}
+                  </AvatarFallback>
+                </Avatar>
+                <div>
+                  <h3 className="text-lg font-semibold">{viewModal.user.name}</h3>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">{viewModal.user.email}</p>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <Label className="text-xs text-gray-500 dark:text-gray-400">User ID</Label>
+                  <p className="font-mono text-sm">{viewModal.user.id}</p>
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs text-gray-500 dark:text-gray-400">Status</Label>
+                  <div>
+                    <Badge variant={viewModal.user.status === "Active" ? "success" : "destructive"}>
+                      {viewModal.user.status}
+                    </Badge>
+                  </div>
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1">
+                    <Mail className="h-3 w-3" /> Email Verified
+                  </Label>
+                  <p className="text-sm">{viewModal.user.emailVerified ? "Yes" : "No"}</p>
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1">
+                    <MessageSquare className="h-3 w-3" /> Total Messages
+                  </Label>
+                  <p className="text-sm font-semibold">{viewModal.user.totalMessages.toLocaleString()}</p>
+                </div>
+                {viewModal.user.createdAt && (
+                  <div className="space-y-1">
+                    <Label className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1">
+                      <Calendar className="h-3 w-3" /> Created At
+                    </Label>
+                    <p className="text-sm">{formatDate(viewModal.user.createdAt)}</p>
+                  </div>
+                )}
+                <div className="space-y-1">
+                  <Label className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1">
+                    <Calendar className="h-3 w-3" /> Last Active
+                  </Label>
+                  <p className="text-sm">{formatDate(viewModal.user.lastActive)}</p>
+                </div>
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setViewModal({ open: false, user: null })}>
+              Close
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit User Dialog */}
+      <Dialog open={editModal.open} onOpenChange={(open) => !open && setEditModal({ open: false, user: null })}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit User</DialogTitle>
+            <DialogDescription>Update user information</DialogDescription>
+          </DialogHeader>
+          {editModal.user && (
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="status">Status</Label>
+                <Select
+                  value={editModal.user.status.toLowerCase()}
+                  onValueChange={(value) =>
+                    setEditModal({
+                      ...editModal,
+                      user: { ...editModal.user, status: value === "active" ? "Active" : "Deactivated" },
+                    })
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="active">Active</SelectItem>
+                    <SelectItem value="deactivated">Deactivated</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="text-sm text-gray-500 dark:text-gray-400">
+                <p>Note: Other user details are managed by the user service. You can change the account status here.</p>
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditModal({ open: false, user: null })} disabled={actionLoading}>
+              Cancel
+            </Button>
+            <Button onClick={handleSaveEdit} disabled={actionLoading}>
+              {actionLoading ? "Saving..." : "Save Changes"}
             </Button>
           </DialogFooter>
         </DialogContent>

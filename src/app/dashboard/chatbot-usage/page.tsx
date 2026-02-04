@@ -101,9 +101,7 @@ export default function ChatbotUsagePage() {
                   <th className="px-4 py-3 text-left font-medium text-gray-700 dark:text-gray-300">
                     Total usage
                   </th>
-                  <th className="px-4 py-3 text-right font-medium text-gray-700 dark:text-gray-300">
-                    Actions
-                  </th>
+                 
                 </tr>
               </thead>
               <tbody>
@@ -155,17 +153,7 @@ export default function ChatbotUsagePage() {
                         <td className="px-4 py-3 font-medium text-gray-900 dark:text-gray-100">
                           {row.total.toLocaleString()}
                         </td>
-                        <td className="px-4 py-3 text-right">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="gap-1"
-                            onClick={() => handleDeactivate(row.userId)}
-                          >
-                            <UserX className="h-4 w-4" />
-                            Deactivate User
-                          </Button>
-                        </td>
+                        
                       </tr>
                     );
                   })
