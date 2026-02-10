@@ -12,6 +12,7 @@ import {
   LogOut,
   Send,
   X,
+  Smartphone,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -21,6 +22,7 @@ const menuItems = [
   { href: "/dashboard/users", label: "Users Management", icon: Users },
   { href: "/dashboard/chatbot-usage", label: "Chatbot Usage", icon: MessageSquare },
   { href: "/dashboard/notifications", label: "Notifications", icon: Bell },
+  { href: "/dashboard/push-notifications", label: "Push Notifications", icon: Smartphone },
   { href: "/dashboard/analytics", label: "Analytics", icon: BarChart3 },
   { href: "/dashboard/settings", label: "Settings", icon: Settings },
 ];

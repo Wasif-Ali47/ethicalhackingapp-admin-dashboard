@@ -198,7 +198,20 @@ export default function UsersPage() {
 
   const handleEditUser = async (userId: string) => {
     try {
-      const user = await usersApi.getById(userId);
+      const userData = await usersApi.getById(userId);
+      // Convert API response to User type
+      const user: User = {
+        id: userData.id,
+        name: userData.name,
+        email: userData.email,
+        status: userData.status,
+        totalMessages: userData.totalMessages,
+        lastActive: userData.lastActive,
+        avatar: userData.avatar || null,
+        emailVerified: userData.emailVerified,
+        createdAt: userData.createdAt,
+        updatedAt: userData.updatedAt,
+      };
       setEditModal({ open: true, user });
     } catch (err: any) {
       addToast({

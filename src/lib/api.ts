@@ -1,4 +1,4 @@
-// const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5024";
+// const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5025";
 const API_BASE_URL = "https://ethicalhackingadminservice.vercel.app";
 // Helper function to get auth token from localStorage
 const getAuthToken = (): string | null => {
@@ -191,5 +191,61 @@ export const analyticsApi = {
     return apiRequest<{
       data: Array<{ name: string; value: number; color: string }>;
     }>("/api/analytics/user-distribution");
+  },
+};
+
+// Notifications APIs
+export const notificationsApi = {
+  sendNotification: async (title: string, message: string, data?: Record<string, string>) => {
+    return apiRequest<{
+      success: boolean;
+      message: string;
+      data: {
+        totalTokens: number;
+        successCount: number;
+        failureCount: number;
+        invalidTokensRemoved: number;
+      };
+    }>("/api/notifications/send-notification", {
+      method: "POST",
+      body: JSON.stringify({ title, message, data: data || {} }),
+    });
+  },
+
+  registerToken: async (token: string, userId?: string, deviceType?: string, deviceInfo?: string) => {
+    return apiRequest<{
+      success: boolean;
+      message: string;
+      data: any;
+    }>("/api/notifications/register-token", {
+      method: "POST",
+      body: JSON.stringify({ token, userId, deviceType, deviceInfo }),
+    });
+  },
+
+  getTokens: async (activeOnly: boolean = true) => {
+    return apiRequest<{
+      success: boolean;
+      count: number;
+      data: Array<{
+        _id: string;
+        token: string;
+        userId: string | null;
+        deviceType: string;
+        deviceInfo: string | null;
+        isActive: boolean;
+        createdAt: string;
+        updatedAt: string;
+      }>;
+    }>(`/api/notifications/tokens?activeOnly=${activeOnly}`);
+  },
+
+  deleteToken: async (tokenId: string) => {
+    return apiRequest<{
+      success: boolean;
+      message: string;
+    }>(`/api/notifications/tokens/${tokenId}`, {
+      method: "DELETE",
+    });
   },
 };

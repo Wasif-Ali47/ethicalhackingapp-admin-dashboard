@@ -20,6 +20,10 @@ const titles: Record<string, { title: string; subtitle?: string }> = {
     title: "Notifications",
     subtitle: "Send and manage notifications.",
   },
+  "/dashboard/push-notifications": {
+    title: "Push Notifications",
+    subtitle: "Send push notifications to all registered devices.",
+  },
   "/dashboard/analytics": {
     title: "Analytics",
     subtitle: "Usage trends and insights.",
