@@ -249,3 +249,138 @@ export const notificationsApi = {
     });
   },
 };
+
+// App Promos APIs
+export const appPromosApi = {
+  getAll: async (isActive?: boolean) => {
+    const queryParams = new URLSearchParams();
+    if (isActive !== undefined) {
+      queryParams.append("isActive", isActive.toString());
+    }
+    const query = queryParams.toString();
+    return apiRequest<{
+      success: boolean;
+      data: Array<{
+        id: string;
+        title: string;
+        image: string;
+        link: string;
+        isActive: boolean;
+        order: number;
+        createdAt: string;
+        updatedAt: string;
+      }>;
+    }>(`/api/app-promos${query ? `?${query}` : ""}`);
+  },
+
+  getById: async (id: string) => {
+    return apiRequest<{
+      success: boolean;
+      data: {
+        id: string;
+        title: string;
+        image: string;
+        link: string;
+        isActive: boolean;
+        order: number;
+        createdAt: string;
+        updatedAt: string;
+      };
+    }>(`/api/app-promos/${id}`);
+  },
+
+  create: async (data: {
+    title: string;
+    image: File;
+    link: string;
+    isActive?: boolean;
+    order?: number;
+  }) => {
+    const token = getAuthToken();
+    const formData = new FormData();
+    formData.append("title", data.title);
+    formData.append("link", data.link);
+    formData.append("image", data.image);
+    if (data.isActive !== undefined) {
+      formData.append("isActive", data.isActive.toString());
+    }
+    if (data.order !== undefined) {
+      formData.append("order", data.order.toString());
+    }
+
+    const headers: Record<string, string> = {};
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+
+    const response = await fetch(`${API_BASE_URL}/api/app-promos`, {
+      method: "POST",
+      headers: headers,
+      body: formData,
+    });
+
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ error: "Unknown error" }));
+      throw new Error(error.error || `HTTP error! status: ${response.status}`);
+    }
+
+    return response.json();
+  },
+
+  update: async (
+    id: string,
+    data: {
+      title?: string;
+      image?: File;
+      link?: string;
+      isActive?: boolean;
+      order?: number;
+    }
+  ) => {
+    const token = getAuthToken();
+    const formData = new FormData();
+    
+    if (data.title !== undefined) {
+      formData.append("title", data.title);
+    }
+    if (data.link !== undefined) {
+      formData.append("link", data.link);
+    }
+    if (data.image !== undefined) {
+      formData.append("image", data.image);
+    }
+    if (data.isActive !== undefined) {
+      formData.append("isActive", data.isActive.toString());
+    }
+    if (data.order !== undefined) {
+      formData.append("order", data.order.toString());
+    }
+
+    const headers: Record<string, string> = {};
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+
+    const response = await fetch(`${API_BASE_URL}/api/app-promos/${id}`, {
+      method: "PUT",
+      headers: headers,
+      body: formData,
+    });
+
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ error: "Unknown error" }));
+      throw new Error(error.error || `HTTP error! status: ${response.status}`);
+    }
+
+    return response.json();
+  },
+
+  delete: async (id: string) => {
+    return apiRequest<{
+      success: boolean;
+      message: string;
+    }>(`/api/app-promos/${id}`, {
+      method: "DELETE",
+    });
+  },
+};
