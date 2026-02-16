@@ -14,6 +14,7 @@ export default function PushNotificationsPage() {
   const { addToast } = useToast();
   const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
+  const [screen, setScreen] = useState("");
   const [loading, setLoading] = useState(false);
   const [stats, setStats] = useState<{
     totalTokens: number;
@@ -35,7 +36,8 @@ export default function PushNotificationsPage() {
 
     setLoading(true);
     try {
-      const response = await notificationsApi.sendNotification(title, message);
+      const data = screen ? { screen } : undefined;
+      const response = await notificationsApi.sendNotification(title, message, data);
       
       if (response.success) {
         setStats({
@@ -53,6 +55,7 @@ export default function PushNotificationsPage() {
         // Clear form
         setTitle("");
         setMessage("");
+        setScreen("");
       } else {
         throw new Error("Failed to send notification");
       }
@@ -120,6 +123,23 @@ export default function PushNotificationsPage() {
               />
               <p className="text-xs text-gray-500 dark:text-gray-400">
                 The notification message body (max 200 characters recommended)
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="screen">
+                Screen Name
+              </Label>
+              <Input
+                id="screen"
+                placeholder="e.g., HomeScreen, PromoScreen"
+                value={screen}
+                onChange={(e) => setScreen(e.target.value)}
+                disabled={loading}
+                className="max-w-md"
+              />
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                Optional: Specify the screen name to navigate to when notification is clicked
               </p>
             </div>
 

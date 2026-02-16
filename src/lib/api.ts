@@ -267,6 +267,7 @@ export const appPromosApi = {
         link: string;
         isActive: boolean;
         order: number;
+        screen: string;
         createdAt: string;
         updatedAt: string;
       }>;
@@ -283,6 +284,7 @@ export const appPromosApi = {
         link: string;
         isActive: boolean;
         order: number;
+        screen: string;
         createdAt: string;
         updatedAt: string;
       };
@@ -295,6 +297,7 @@ export const appPromosApi = {
     link: string;
     isActive?: boolean;
     order?: number;
+    screen?: string;
   }) => {
     const token = getAuthToken();
     const formData = new FormData();
@@ -306,6 +309,9 @@ export const appPromosApi = {
     }
     if (data.order !== undefined) {
       formData.append("order", data.order.toString());
+    }
+    if (data.screen !== undefined) {
+      formData.append("screen", data.screen);
     }
 
     const headers: Record<string, string> = {};
@@ -335,6 +341,7 @@ export const appPromosApi = {
       link?: string;
       isActive?: boolean;
       order?: number;
+      screen?: string;
     }
   ) => {
     const token = getAuthToken();
@@ -354,6 +361,9 @@ export const appPromosApi = {
     }
     if (data.order !== undefined) {
       formData.append("order", data.order.toString());
+    }
+    if (data.screen !== undefined) {
+      formData.append("screen", data.screen);
     }
 
     const headers: Record<string, string> = {};

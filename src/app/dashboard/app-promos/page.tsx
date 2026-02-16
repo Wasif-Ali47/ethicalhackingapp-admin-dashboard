@@ -46,6 +46,7 @@ type AppPromo = {
   link: string;
   isActive: boolean;
   order: number;
+  screen: string;
   createdAt: string;
   updatedAt: string;
 };
@@ -75,12 +76,14 @@ export default function AppPromosPage() {
     link: string;
     isActive: boolean;
     order: number;
+    screen: string;
   }>({
     title: "",
     image: null,
     link: "",
     isActive: true,
     order: 0,
+    screen: "",
   });
 
   const [editFormData, setEditFormData] = useState<{
@@ -90,6 +93,7 @@ export default function AppPromosPage() {
     link: string;
     isActive: boolean;
     order: number;
+    screen: string;
   }>({
     title: "",
     image: null,
@@ -97,6 +101,7 @@ export default function AppPromosPage() {
     link: "",
     isActive: true,
     order: 0,
+    screen: "",
   });
 
   useEffect(() => {
@@ -173,6 +178,7 @@ export default function AppPromosPage() {
         link: formData.link,
         isActive: formData.isActive,
         order: formData.order,
+        screen: formData.screen,
       });
       addToast({
         type: "success",
@@ -180,7 +186,7 @@ export default function AppPromosPage() {
         description: "The app promo has been created successfully",
       });
       setCreateModal(false);
-      setFormData({ title: "", image: null, link: "", isActive: true, order: 0 });
+      setFormData({ title: "", image: null, link: "", isActive: true, order: 0, screen: "" });
       if (fileInputRef.current) {
         fileInputRef.current.value = "";
       }
@@ -225,12 +231,14 @@ export default function AppPromosPage() {
         link: string;
         isActive: boolean;
         order: number;
+        screen: string;
         image?: File;
       } = {
         title: editFormData.title,
         link: editFormData.link,
         isActive: editFormData.isActive,
         order: editFormData.order,
+        screen: editFormData.screen,
       };
 
       // Only include image if a new file was selected
@@ -292,6 +300,7 @@ export default function AppPromosPage() {
       link: promo.link,
       isActive: promo.isActive,
       order: promo.order,
+      screen: promo.screen || "",
     });
     setEditModal({ open: true, promo });
   };
@@ -534,6 +543,20 @@ export default function AppPromosPage() {
                 }
               />
             </div>
+            <div className="space-y-2">
+              <Label htmlFor="screen">Screen Name</Label>
+              <Input
+                id="screen"
+                placeholder="e.g., HomeScreen, PromoScreen"
+                value={formData.screen}
+                onChange={(e) =>
+                  setFormData((prev) => ({ ...prev, screen: e.target.value }))
+                }
+              />
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                Optional: Specify the screen name to navigate to
+              </p>
+            </div>
             <div className="flex items-center gap-2">
               <Switch
                 id="isActive"
@@ -655,6 +678,20 @@ export default function AppPromosPage() {
                   }))
                 }
               />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-screen">Screen Name</Label>
+              <Input
+                id="edit-screen"
+                placeholder="e.g., HomeScreen, PromoScreen"
+                value={editFormData.screen}
+                onChange={(e) =>
+                  setEditFormData((prev) => ({ ...prev, screen: e.target.value }))
+                }
+              />
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                Optional: Specify the screen name to navigate to
+              </p>
             </div>
             <div className="flex items-center gap-2">
               <Switch
