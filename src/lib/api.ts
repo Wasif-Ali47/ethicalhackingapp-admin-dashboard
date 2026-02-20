@@ -1,5 +1,6 @@
 // const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5025";
-const API_BASE_URL = "https://ethicalhackingadminservice.vercel.app";
+// const API_BASE_URL = "https://ethicalhackingadminservice.vercel.app";
+const API_BASE_URL = "https://ethicalhackingadminservice.oxmite.com";
 // Helper function to get auth token from localStorage
 const getAuthToken = (): string | null => {
   if (typeof window === "undefined") return null;
